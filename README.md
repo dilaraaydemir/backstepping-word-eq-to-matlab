@@ -2,7 +2,7 @@
 
 A Claude Code skill that turns a hand-written control derivation in Word into verified MATLAB code.
 
-In our lab, control laws are designed in Word. The author solves the easy parts by hand and lists the remaining steps in plain words, for example "Choose V", "Solve for x2_ref and u", "Take derivative" and "Subs f and g". The document can also be much shorter: **the state equations alone are enough**. If there is no step list or no Lyapunov function, Claude proposes the standard backstepping steps and asks the user to confirm them (see example 01).
+The Word document can be as short as the state equations of the system. If the author has already solved part of the derivation by hand, or listed the remaining steps in words (for example "Choose V", "Solve for x2_ref and u", "Take derivative", "Subs f and g"), the skill checks that work and continues from there. If there is no step list or no Lyapunov function, it proposes the standard backstepping steps and asks the user to confirm them before deriving anything (see example 01).
 
 This skill has Claude:
 

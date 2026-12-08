@@ -114,4 +114,3 @@ The skill was tested on 14 documents. The 3 hardest were then run twice more eac
 - **The user must answer the design questions.** The skill does not choose the Lyapunov function or the sign assumptions alone, by design. The user needs to know enough control theory to answer.
 - **Long chains give very large laws.** An 8-state chain gave a law of 4308 terms that needs the 6th derivative of an input signal. The report states which signal derivatives are needed. Obtaining them (analytically, or with filters or command-filtered backstepping) is left to the user.
 - **The law is not tuned for real hardware.** Large initial control values are reported, but saturation is not part of the design. When the law divides by a parameter estimate θ̂, projection is recommended in the report but not built into the Simulink functions.
-- **Only backstepping-type designs are covered.**

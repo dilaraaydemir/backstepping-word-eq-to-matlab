@@ -1,0 +1,6 @@
+function u = u_reference(x1, x2, x3, r, r_dot, r_ddot, r_dddot)
+%U_REFERENCE  The author's final control law (author_reference_note.docx), k1 = k2 = k3 = 1.
+u = 3*r + 5*r_dot + 3*r_ddot + r_dddot ...
+    - 3*x1 - 5*x2 - 3*x3 - 6*x1*x2 - 2*x1*x3 - 5*x1^2 ...
+    - 6*x1^3 - 2*x2^2 - 6*x1^4 - 8*x1^2*x2;
+end

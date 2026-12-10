@@ -1,116 +1,92 @@
 # backstepping-word-eq-to-matlab
 
-A Claude Code skill that turns a hand-written control derivation in Word into verified MATLAB code.
+**Write a backstepping control design in Word. Get a verified control law in MATLAB, ready for Simulink.**
 
-The Word document can be as short as the state equations of the system. If the author has already solved part of the derivation by hand, or listed the remaining steps in words (for example "Choose V", "Solve for x2_ref and u", "Take derivative", "Subs f and g"), the skill checks that work and continues from there. If there is no step list or no Lyapunov function, it proposes the standard backstepping steps and asks the user to confirm them before deriving anything (see example 01).
+An agent skill for Claude Code and OpenAI Codex. The agent does the algebra in MATLAB, MATLAB checks every step, and you make the design decisions.
 
-This skill has Claude:
+## What it does
 
-1. **Check** the hand-solved part for sign errors, inconsistencies and invalid choices, such as a Lyapunov function that is not positive definite.
-2. **Ask** the user every design decision the document leaves open, on a single question screen. These include the Lyapunov function, the error sign convention, the placement of cross terms, sign assumptions such as sgn(ω), and how adaptation laws are handled.
-3. **Carry out** the remaining steps symbolically in MATLAB (Symbolic Math Toolbox), following the author's code style.
-4. **Verify** every step, and finally the whole closed loop: V̇ along the true dynamics must equal the target, for example −Σkᵢzᵢ².
-5. **Deliver** the final control law as MATLAB functions ready for Simulink (`Vin_fun.m`, adaptation laws), together with a report.
+1. **Reads your Word document.** It can be as short as the state equations, or a half-finished derivation with the remaining steps written in words ("Choose V", "Solve for u", "Take derivative"). Errors in the hand-solved part are reported, never silently fixed.
+2. **Asks you** every design decision the document leaves open, such as the Lyapunov function, before deriving anything.
+3. **Derives and verifies** the control law symbolically in MATLAB: V̇ along the true dynamics must equal the target, for example −Σkᵢzᵢ².
+4. **Delivers** Simulink-ready MATLAB functions and a report.
+
+It covers backstepping and adaptive backstepping.
 
 ### At a glance
 
-Input (example 03, abridged):
+Input (`examples/00_reference_tracking`), the whole Word document:
 
 ```
-ẋ1 = x2 + θ1·x1²,  ẋ2 = x3 + θ2·x1·x2,  ẋ3 = θ3·x3 + u      θ1, θ2, θ3 unknown
-Choose V = ½x1² + ½z2² + ½z3² + Σ θ̃i²/(2γi)
-Solve for φ2, φ3 and u such that V̇ = −k1x1² − k2z2² − k3z3²
-Choose the adaptation laws such that TERM_θi = 0
+ẋ1 = x1² + x2,   ẋ2 = x3,   ẋ3 = u
+Find u such that x1 − r → 0
 ```
 
-Output: a report, the derivation scripts, and Simulink-ready functions, e.g.
+Output, after the agent's design questions are answered:
 
 ```
-φ2   = −x1·(k1 + θ̂1·x1)
-θ̂̇3  = −γ3·z3·x3
-u    = u_fun(x1, x2, x3, th1h, th2h, th3h, k1, k2, k3, g1, g2, g3)   % 418-term polynomial
-check: V̇ + k1x1² + k2z2² + k3z3² = 0  (symbolic, along the true dynamics)
+φ2 = ṙ − x1² − k1(x1 − r)
+u  = u_fun(x1, x2, x3, r, ṙ, r̈, r⃛, k1, k2, k3)      % polynomial, no singularities
+check: V̇ + k1z1² + k2z2² + k3z3² = 0                  (symbolic, along the true dynamics)
 ```
 
-Scope: backstepping-type derivations, including adaptive backstepping with tuning functions.
+With k1 = k2 = k3 = 1 the law is identical to the author's hand-derived solution.
 
-## Requirements
+## Quick start
 
-- Claude Code
-- MATLAB with Symbolic Math Toolbox (tested on R2025b), connected to Claude Code through the MATLAB MCP server from MathWorks' MATLAB Agentic Toolkit
-- The `matlab-use-symbolic-math` skill from the MATLAB Agentic Toolkit, used for Symbolic Math Toolbox conventions. It is in the **math-and-optimization** skill group; make sure this group is selected when you run the toolkit installer
-- pandoc, which reads the .docx
-- Simulink, only for the example Simulink test
+**1. You need:** MATLAB with Symbolic Math Toolbox (tested on R2025b), Claude Code or OpenAI Codex, pandoc, and the [MATLAB Agentic Toolkit](https://www.mathworks.com/products/matlab-agentic-toolkit.html) installed for your agent. When the toolkit installer asks for skill groups, select **math-and-optimization**.
 
-## Install
+**2. Install the skill:** copy the folder `backstepping-word-eq-to-matlab/` to your agent's skills folder and restart the agent.
 
-The skill is the folder `backstepping-word-eq-to-matlab/` (it contains only `SKILL.md`). It works in both Claude Code and OpenAI Codex without changes.
-
-**Claude Code:** copy the folder to your Claude Code skills folder:
-
-```
-~/.claude/skills/backstepping-word-eq-to-matlab/SKILL.md          (macOS / Linux)
-C:\Users\<you>\.claude\skills\backstepping-word-eq-to-matlab\SKILL.md   (Windows)
-```
-
-Restart Claude Code.
-
-**OpenAI Codex:** install the MATLAB Agentic Toolkit with Codex selected as the agent, then copy the folder to the Codex skills folder:
-
-```
-~/.agents/skills/backstepping-word-eq-to-matlab/SKILL.md          (macOS / Linux)
-C:\Users\<you>\.agents\skills\backstepping-word-eq-to-matlab\SKILL.md   (Windows)
-```
-
-Restart Codex and check with `/skills`. Call it with `$backstepping-word-eq-to-matlab`.
-
-**If the agent cannot connect to MATLAB**, run `shareMATLABSession()` in the MATLAB Command Window and restart the agent.
-
-## Use
-
-Open Claude Code in a folder that contains the Word document and call the skill by name. Automatic skill loading is not reliable, so naming it is safer:
-
-```
-/backstepping-word-eq-to-matlab  Derive the control law in input_document.docx
-```
-
-The work happens in two phases:
-
-- **Phase A (questions).** Claude extracts the document and checks the hand-solved part. It then asks its questions on one screen, each with a recommended answer. If a finding would change the derivation, it stops and asks before going further. The user stays in the loop here; nothing is derived until the user answers.
-- **Phase B (derivation).** Claude writes and runs the MATLAB scripts. It always verifies each step and the full closed loop symbolically. When useful (adaptive laws, internal dynamics, stability regions) it also simulates the closed loop with ode45/ode15s. Then it writes the report.
-
-Everything goes into a new folder, `<document>_model_<timestamp>/`:
-
-| File | Content |
+| Agent | Skills folder |
 |---|---|
-| `REPORT.md` | Decisions, errors found in the document, steps, final law, simulation, open questions for the author |
-| `inventory.md` | Equations, symbols, the user's answers |
-| `side_by_side.md` | The document's equations next to MATLAB's |
-| `chk_document.m` | Checks of the hand-solved part |
-| `deriv_*.m`, `verify_*.m` | Derivation and independent verification |
-| `*_fun.m` | Simulink-ready functions (control law, adaptation laws) |
-| `analysis_results.md` | Raw output of every script run, appended with timestamps |
+| Claude Code | `~/.claude/skills/` (Windows: `C:\Users\<you>\.claude\skills\`) |
+| OpenAI Codex | `~/.agents/skills/` (Windows: `C:\Users\<you>\.agents\skills\`) |
 
-Reports are written in the user's language. The example reports were partly written in Turkish and have been translated.
+**3. Run it:** open the agent in a folder with your Word document and call the skill by name:
 
-**Before wiring a function into Simulink, check its input order** in the first line of the `*_fun.m` file or in the report. Two runs on the same document can produce the same law with a different input order.
+```
+/backstepping-word-eq-to-matlab  Derive the control law in my_document.docx     (Claude Code)
+$backstepping-word-eq-to-matlab  Derive the control law in my_document.docx     (Codex)
+```
 
-Each example folder has its own README with the questions Claude asked, the answers given, and which file to open first.
+Answer the agent's questions. When it is done, open `REPORT.md` in the new output folder. The Simulink function is `Vin_fun.m` (or `u_fun.m`).
+
+**If the agent cannot reach MATLAB**, run `shareMATLABSession()` in MATLAB and restart the agent.
+
+To try it first, use `examples/00_reference_tracking/input_document.docx` and compare your result with the author's solution in `examples/00_reference_tracking/reference/`.
 
 ## Examples
 
-| Folder | Document | What it shows |
-|---|---|---|
-| `examples/01_backstepping_pump` | Gear-pump model (3 states). Only the model is given: no step list, no Lyapunov function | The law matches the author's own solution (`author_reference_solution.m`) exactly. `simulink_test.m` builds a Simulink model and runs the law on the full pump model: ΔV goes from 2 mL to ~1e-11 mL. |
-| `examples/02_adaptive_pump` | Adaptive section of the same document, with J and L unknown | Claude found 3 sign errors and a non-positive-definite V in the document. It also found that the document's adaptation law cannot prove stability, so it added a tuning-function term. It used ode15s for this stiff system. |
-| `examples/03_adaptive_three_parameters` | Three unknown parameters, one in the first equation | Full tuning-function design. Simulation compares it with the plain certainty-equivalence laws, where V increases. |
+| Folder | What it shows |
+|---|---|
+| `examples/00_reference_tracking` | The simplest example: x1 tracks a reference r(t). Comes with the author's full worked solution (derivation, MATLAB code, a picture of the Simulink model), so you can compare. The agent's law equals the author's for k1 = k2 = k3 = 1. |
+| `examples/01_backstepping_pump` | Gear pump, state equations only. The law matches the author's own solution exactly and runs in Simulink. |
+| `examples/02_adaptive_pump` | Adaptive version with two unknown parameters. The agent found 3 sign errors in the document and added a tuning-function term the document was missing. |
+| `examples/03_adaptive_three_parameters` | Three unknown parameters. Full tuning-function design. |
+
+Each example folder has a README with the questions the agent asked, the answers given, and the file to open first.
+
+## Output
+
+Everything goes into a new folder, `<document-name>_<YYYY-MM-DD_HHMMSS>/`:
+
+| File | Content |
+|---|---|
+| `REPORT.md` | Decisions, errors found in the document, final law, verification, open questions |
+| `deriv_*.m` | The derivation |
+| `*_fun.m` | Simulink-ready functions |
+| `results.mat` | All derived quantities |
+| `checks/` | Everything that proves the result: document checks, verification scripts, raw outputs |
+
+**Before wiring a function into Simulink, check its input order** in the first line of the `*_fun.m` file.
 
 ## Testing
 
-The skill was tested on 14 documents. The 3 hardest were then run twice more each to check repeatability. Finally, the skill was installed from this repository under a different Claude account, and in OpenAI Codex on another computer, and run on example 01; both results matched. Every result was verified independently: against the author's code, by an independent derivation, or by recomputing V̇ along the true dynamics. See [TESTING.md](TESTING.md).
+Tested on 14 documents in Claude Code; the 3 hardest were run twice more and gave identical laws. Also run from a fresh install in Claude Code and in OpenAI Codex, with matching results. Every result was checked independently. See [TESTING.md](TESTING.md).
 
 ## Limitations
 
-- **The user must answer the design questions.** The skill does not choose the Lyapunov function or the sign assumptions alone, by design. The user needs to know enough control theory to answer.
-- **Long chains give very large laws.** An 8-state chain gave a law of 4308 terms that needs the 6th derivative of an input signal. The report states which signal derivatives are needed. Obtaining them (analytically, or with filters or command-filtered backstepping) is left to the user.
-- **The law is not tuned for real hardware.** Large initial control values are reported, but saturation is not part of the design. When the law divides by a parameter estimate θ̂, projection is recommended in the report but not built into the Simulink functions.
+- **You answer the design questions.** The agent does not choose the Lyapunov function or sign assumptions on its own, so you need basic control knowledge.
+- **Long chains give very large laws** that need high derivatives of the input signals (an 8-state chain needed the 6th derivative). Obtaining them is up to you.
+- **Not tuned for hardware.** Actuator saturation and parameter projection are flagged in the report but not built into the Simulink functions.

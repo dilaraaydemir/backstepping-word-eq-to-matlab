@@ -2,7 +2,9 @@
 
 **Write a backstepping control design in Word. Get a verified control law in MATLAB, ready for Simulink.**
 
-An agent skill for Claude Code and OpenAI Codex. The agent does the algebra in MATLAB, MATLAB checks every step, and you make the design decisions.
+An agent skill for Claude Code and OpenAI Codex (AI coding agents). The agent does the algebra in MATLAB, MATLAB checks every step, and you make the design decisions.
+
+![How it works: Word document → agent → MATLAB → Simulink-ready output](docs/workflow.png)
 
 ## What it does
 
@@ -11,7 +13,7 @@ An agent skill for Claude Code and OpenAI Codex. The agent does the algebra in M
 3. **Derives and verifies** the control law symbolically in MATLAB: V̇ along the true dynamics must equal the target, for example −Σkᵢzᵢ².
 4. **Delivers** Simulink-ready MATLAB functions and a report.
 
-It covers backstepping and adaptive backstepping.
+It covers backstepping and adaptive backstepping. The system must be in strict-feedback form: each equation is driven by the next state, and u appears only in the last one.
 
 ### At a glance
 
@@ -34,14 +36,30 @@ With k1 = k2 = k3 = 1 the law is identical to the author's hand-derived solution
 
 ## Quick start
 
-**1. You need:** MATLAB with Symbolic Math Toolbox (tested on R2025b), Claude Code or OpenAI Codex, pandoc, and the [MATLAB Agentic Toolkit](https://www.mathworks.com/products/matlab-agentic-toolkit.html) installed for your agent. When the toolkit installer asks for skill groups, select **math-and-optimization**.
+**1. You need:** MATLAB with Symbolic Math Toolbox (tested on R2025b), Claude Code or OpenAI Codex, [pandoc](https://pandoc.org/installing.html) (reads the Word file), and the [MATLAB Agentic Toolkit](https://www.mathworks.com/products/matlab-agentic-toolkit.html), which connects your agent to MATLAB. In the toolkit installer, choose your agent, and when it asks for skill groups, select **math-and-optimization**.
 
-**2. Install the skill:** copy the folder `backstepping-word-eq-to-matlab/` to your agent's skills folder and restart the agent.
+**2. Install the skill.** There are two ways.
 
-| Agent | Skills folder |
-|---|---|
-| Claude Code | `~/.claude/skills/` (Windows: `C:\Users\<you>\.claude\skills\`) |
-| OpenAI Codex | `~/.agents/skills/` (Windows: `C:\Users\<you>\.agents\skills\`) |
+*Ask your agent.* Give it the link to this repository and ask it to install the skill, then restart the agent:
+
+```
+Install the skill from https://github.com/dilaraaydemir/backstepping-word-eq-to-matlab
+```
+
+*By hand.*
+1. On this page, click **Code → Download ZIP** and unzip it.
+2. Inside the unzipped folder, find the folder `backstepping-word-eq-to-matlab/` that contains `SKILL.md` (it is one level down, next to `examples/`).
+3. Copy that folder into your agent's skills folder. Create the skills folder if it does not exist yet.
+
+   | Agent | Skills folder |
+   |---|---|
+   | Claude Code | `~/.claude/skills/` (Windows: `C:\Users\<you>\.claude\skills\`) |
+   | OpenAI Codex | `~/.agents/skills/` (Windows: `C:\Users\<you>\.agents\skills\`) |
+
+   The result should be, for example, `C:\Users\<you>\.claude\skills\backstepping-word-eq-to-matlab\SKILL.md`. On Windows, folders starting with a dot may be hidden: type the path into the File Explorer address bar.
+4. Restart the agent. To check, type `/` in Claude Code or run `/skills` in Codex: `backstepping-word-eq-to-matlab` should be listed.
+
+Either way, the agent installs only the skill. MATLAB, pandoc and the MATLAB Agentic Toolkit have to be installed by you.
 
 **3. Run it:** open the agent in a folder with your Word document and call the skill by name:
 
@@ -83,7 +101,9 @@ Everything goes into a new folder, `<document-name>_<YYYY-MM-DD_HHMMSS>/`:
 
 ## Testing
 
-Tested on 14 documents in Claude Code; the 3 hardest were run twice more and gave identical laws. Also run from a fresh install in Claude Code and in OpenAI Codex, with matching results. Every result was checked independently. See [TESTING.md](TESTING.md).
+Tested on 14 documents in Claude Code; the 3 hardest were run twice more and gave identical laws. Also run from a fresh install on a second computer. Every result was checked independently. See [TESTING.md](TESTING.md).
+
+**Claude Code and Codex.** The skill was developed in Claude Code and also tested in OpenAI Codex on all four examples. Codex produced the same control laws (symbolic difference 0; ~1e-15 numerically for example 02). Its reports were shorter, it ran a simulation only when asked, and in example 01 it skipped some document checks.
 
 ## Limitations
 

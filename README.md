@@ -4,7 +4,7 @@
 
 An agent skill for Claude Code and OpenAI Codex (AI coding agents). The agent does the algebra in MATLAB, MATLAB checks every step, and you make the design decisions.
 
-![How it works: Word document → agent → MATLAB → Simulink-ready output](docs/workflow.png)
+![How it works: Word document → agent → MATLAB → Simulink-ready output](docs/workflow-v2.png)
 
 ## What it does
 
